@@ -360,6 +360,21 @@ describe('runSync', () => {
 		expect(note.properties.paperless_correspondent).toBe('[[Hausverwaltung]]');
 	});
 
+	it('writes extra properties and keeps them up to date', async () => {
+		const { vault, sync } = setup();
+		const extraProperties = 'source: paperless\nsource_link: {{url}}';
+		await sync({ extraProperties });
+		const path = 'Paperless/2024-01-15 Mietvertrag.md';
+		expect(vault.get(path).properties).toMatchObject({
+			source: 'paperless',
+			source_link: `${SERVER}/documents/1/details`,
+		});
+		const result = await sync({ extraProperties, linkBaseUrl: 'https://docs.example.com' });
+		expect(result.updated).toBe(2);
+		expect(vault.get(path).properties.source_link).toBe('https://docs.example.com/documents/1/details');
+		expect((await sync({ extraProperties, linkBaseUrl: 'https://docs.example.com' })).unchanged).toBe(2);
+	});
+
 	it('writes the modified date', async () => {
 		const { server, vault, sync } = setup();
 		server.state.documents[0] = makeDocument({ id: 1, title: 'Mietvertrag', modified: '2024-05-02T12:00:00+02:00' });

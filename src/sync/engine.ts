@@ -8,6 +8,7 @@ import {
 	sectionStamp,
 	type ContentMode,
 } from './content';
+import { buildExtraProperties } from './extra';
 import { buildTagFilter, unknownFilterTags } from './filter';
 import { applyNotesSection, renderNotesSection } from './notes';
 import {
@@ -68,6 +69,8 @@ export interface SyncOptions {
 	includeNotes: boolean;
 	/** Comma separated tag names. If set, only documents with one of them are synced. */
 	includeTags: string;
+	/** One `key: template` per line, kept up to date like the managed properties. */
+	extraProperties?: string;
 	/** Comma separated tag names. Documents with one of them are not synced. */
 	excludeTags: string;
 }
@@ -206,7 +209,13 @@ export async function runSync(
 		const syncNotes = !options.includeNotes || document.notes !== undefined;
 		const notesSection = options.includeNotes ? renderNotesSection(document.notes ?? []) : null;
 		try {
-			const desired = buildProperties(document, lookups, options);
+			const desired = {
+				...buildProperties(document, lookups, options),
+				...buildExtraProperties(
+					options.extraProperties ?? '',
+					templateVariables(document, lookups, documentUrl(options.linkBaseUrl, document.id)),
+				),
+			};
 			if (notes === undefined) {
 				const content = contents.get(document.id) ?? document.content;
 				const section = hasContentTag(document)
