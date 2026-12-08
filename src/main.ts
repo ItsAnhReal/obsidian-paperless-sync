@@ -316,6 +316,7 @@ export default class PaperlessSyncPlugin extends Plugin {
 			includeNotes: this.settings.includeNotes,
 			includeTags: this.settings.includeTags,
 			excludeTags: this.settings.excludeTags,
+			extraProperties: this.settings.extraProperties,
 		};
 	}
 
