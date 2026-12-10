@@ -15,6 +15,7 @@ import {
 	renderTemplate,
 	templateUses,
 	templateVariables,
+	type TemplateVariables,
 } from './filename';
 import {
 	applyProperties,
@@ -43,6 +44,8 @@ export interface VaultPort {
 		path: string,
 		update: (properties: Record<string, unknown>) => void,
 	): Promise<void>;
+	/** Renames or moves a note and updates links to it. Rejects if the target is taken. */
+	renameNote(from: string, to: string): Promise<void>;
 	/** The note's text, frontmatter included. */
 	readText(path: string): Promise<string>;
 	/** Changes the note's text, frontmatter included. Resolves to false if nothing changed. */
@@ -70,6 +73,11 @@ export interface SyncOptions {
 	includeTags: string;
 	/** Comma separated tag names. Documents with one of them are not synced. */
 	excludeTags: string;
+	/**
+	 * Rename a note when its document's title changes, if the note still has the name the
+	 * file name template gave it. The note stays in its folder.
+	 */
+	renameNotes?: boolean;
 }
 
 /** Limits a sync to some documents, for example to the note that is open. */
@@ -89,6 +97,8 @@ export interface SyncResult {
 	/** Paths of the notes created by this sync. */
 	createdPaths: string[];
 	updated: number;
+	/** Notes renamed because their document's title changed. */
+	renamed: number;
 	unchanged: number;
 	/** Documents left out by the tag filters. Their notes are neither updated nor flagged. */
 	excluded: number;
@@ -150,6 +160,7 @@ export async function runSync(
 		created: 0,
 		createdPaths: [],
 		updated: 0,
+		renamed: 0,
 		unchanged: 0,
 		excluded: 0,
 		unknownFilterTags: unknownFilterTags(options, lookups),
@@ -226,6 +237,16 @@ export async function runSync(
 			}
 			if (notes.length > 1) result.duplicateIds.push(document.id);
 			let changed = false;
+			if (options.renameNotes === true) {
+				for (const note of notes) {
+					const target = renameTarget(vault, note, document, lookups, options);
+					if (target === null) continue;
+					await vault.renameNote(note.path, target);
+					note.path = target;
+					result.renamed++;
+					changed = true;
+				}
+			}
 			for (const note of notes) {
 				if (!propertiesDiffer(note.properties, desired, isUnknown)) continue;
 				await vault.updateProperties(note.path, (properties) =>
@@ -354,6 +375,73 @@ async function createNote(
 	throw lastError instanceof Error
 		? lastError
 		: new Error('No free file name was found.');
+}
+
+/**
+ * The new path of a note whose document got a new title, or `null` if the note keeps its
+ * name: because the title is unchanged, or because the note no longer has the name the
+ * file name template gave it, which means the user chose its name. Only the file name
+ * changes; the note stays in the folder it is in.
+ */
+function renameTarget(
+	vault: VaultPort,
+	note: NoteRef,
+	document: PaperlessDocument,
+	lookups: Lookups,
+	options: SyncOptions,
+): string | null {
+	const oldTitle = note.properties[PROPERTY.title];
+	if (typeof oldTitle !== 'string' && typeof oldTitle !== 'number') return null;
+	if (String(oldTitle) === document.title) return null;
+
+	const url = documentUrl(options.linkBaseUrl, document.id);
+	const current = templateVariables(document, lookups, url);
+	const previous = previousVariables(note.properties, current, String(oldTitle));
+	const slash = note.path.lastIndexOf('/');
+	const folder = slash === -1 ? '' : note.path.slice(0, slash);
+	const name = note.path.slice(slash + 1);
+	const fileName = (variables: TemplateVariables, attempt: number): string => {
+		const path = buildNotePath('', options.fileNameTemplate, variables, document.id, attempt);
+		return path.slice(path.lastIndexOf('/') + 1);
+	};
+
+	const generated = [0, 1].some((attempt) => fileName(previous, attempt) === name);
+	if (!generated) return null;
+	for (let attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt++) {
+		const candidate = fileName(current, attempt);
+		if (candidate === name) return null;
+		const path = folder === '' ? candidate : `${folder}/${candidate}`;
+		if (!vault.exists(path)) return path;
+	}
+	return null;
+}
+
+/**
+ * The template variables as they were when the note got its name: the old title and the
+ * values the note's properties hold. A property that is absent was empty at the last sync.
+ */
+function previousVariables(
+	properties: Record<string, unknown>,
+	current: TemplateVariables,
+	title: string,
+): TemplateVariables {
+	const text = (key: string): string => {
+		const value = properties[key];
+		if (typeof value !== 'string' && typeof value !== 'number') return '';
+		return String(value).replace(/^\[\[(.*)\]\]$/, '$1');
+	};
+	const created = text(PROPERTY.created);
+	return {
+		...current,
+		title,
+		created,
+		created_year: created.slice(0, 4),
+		created_month: created.slice(5, 7),
+		correspondent: text(PROPERTY.correspondent),
+		document_type: text(PROPERTY.documentType),
+		storage_path: text(PROPERTY.storagePath),
+		asn: text(PROPERTY.asn),
+	};
 }
 
 /**

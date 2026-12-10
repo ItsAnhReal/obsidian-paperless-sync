@@ -314,6 +314,7 @@ export default class PaperlessSyncPlugin extends Plugin {
 			contentMode: this.settings.contentMode,
 			contentTag: this.settings.contentTag,
 			includeNotes: this.settings.includeNotes,
+			renameNotes: this.settings.renameNotes,
 			includeTags: this.settings.includeTags,
 			excludeTags: this.settings.excludeTags,
 		};
@@ -349,6 +350,9 @@ function summarize(result: SyncResult): string {
 		`${result.updated} updated`,
 		`${result.unchanged} unchanged`,
 	];
+	if (result.renamed > 0) {
+		parts.push(`${result.renamed} renamed`);
+	}
 	if (result.excluded > 0) {
 		parts.push(`${result.excluded} skipped by the tag filters`);
 	}

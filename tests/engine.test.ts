@@ -438,3 +438,64 @@ describe('runSync', () => {
 		expect(vault.get('Paperless/2024-02-01 Stromrechnung.md').properties.paperless_missing).toBe(true);
 	});
 });
+
+describe('runSync with renameNotes', () => {
+	it('renames a note with its generated name when the title changes', async () => {
+		const { server, vault, sync } = setup();
+		await sync({ renameNotes: true });
+		vault.get('Paperless/2024-01-15 Mietvertrag.md').body = 'My own notes.\n';
+
+		server.state.documents[0] = makeDocument({ id: 1, title: 'Hausverwaltung – Mietvertrag – Jan 2024', correspondent: 5, tags: [1] });
+		const result = await sync({ renameNotes: true });
+
+		expect(result).toMatchObject({ renamed: 1, updated: 1, unchanged: 1 });
+		expect(vault.exists('Paperless/2024-01-15 Mietvertrag.md')).toBe(false);
+		const note = vault.get('Paperless/2024-01-15 Hausverwaltung – Mietvertrag – Jan 2024.md');
+		expect(note.body).toBe('My own notes.\n');
+		expect(note.properties.paperless_title).toBe('Hausverwaltung – Mietvertrag – Jan 2024');
+	});
+
+	it('keeps the folder a note was moved to', async () => {
+		const { server, vault, sync } = setup();
+		await sync({ renameNotes: true });
+		vault.move('Paperless/2024-01-15 Mietvertrag.md', 'Quellen/Paperless/2024-01-15 Mietvertrag.md');
+
+		server.state.documents[0] = makeDocument({ id: 1, title: 'Mietvertrag Hauptstraße', tags: [1] });
+		await sync({ renameNotes: true });
+
+		expect(vault.exists('Quellen/Paperless/2024-01-15 Mietvertrag Hauptstraße.md')).toBe(true);
+	});
+
+	it('leaves notes alone that the user renamed', async () => {
+		const { server, vault, sync } = setup();
+		await sync({ renameNotes: true });
+		vault.move('Paperless/2024-01-15 Mietvertrag.md', 'Paperless/Mein Vertrag.md');
+
+		server.state.documents[0] = makeDocument({ id: 1, title: 'Mietvertrag Hauptstraße', tags: [1] });
+		const result = await sync({ renameNotes: true });
+
+		expect(result.renamed).toBe(0);
+		expect(vault.get('Paperless/Mein Vertrag.md').properties.paperless_title).toBe('Mietvertrag Hauptstraße');
+	});
+
+	it('does not rename when the setting is off', async () => {
+		const { server, vault, sync } = setup();
+		await sync();
+		server.state.documents[0] = makeDocument({ id: 1, title: 'Mietvertrag Hauptstraße', tags: [1] });
+		const result = await sync();
+
+		expect(result.renamed).toBe(0);
+		expect(vault.exists('Paperless/2024-01-15 Mietvertrag.md')).toBe(true);
+	});
+
+	it('adds the document ID when the new name is taken', async () => {
+		const { server, vault, sync } = setup();
+		await sync({ renameNotes: true });
+		vault.notes.set('Paperless/2024-01-15 Stromrechnung.md', { properties: {}, body: '' });
+
+		server.state.documents[0] = makeDocument({ id: 1, title: 'Stromrechnung', tags: [1] });
+		await sync({ renameNotes: true });
+
+		expect(vault.exists('Paperless/2024-01-15 Stromrechnung (1).md')).toBe(true);
+	});
+});

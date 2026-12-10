@@ -121,6 +121,7 @@ flowchart LR
 | Folder | Where new notes are created. Default: `Paperless`. |
 | File name | Template for new notes. Default: `{{created}} {{title}}`. Use `/` for subfolders. |
 | Note text | Template for the text of new notes. |
+| Rename notes when the title changes | When a document gets a new title, renames its note to match the file name template. Only notes that still have the name the plugin gave them are renamed, inside their folder; links are updated. Off by default. |
 | Link correspondents and document types | Writes them as `[[links]]`, so each can have its own note with backlinks. |
 | Document text | Which documents get their text in a collapsed section of their note: none (default), only those with the document text tag, or all. |
 | Document text tag | The tag that selects documents when **Document text** is set to tagged documents only, for example `obs-sync`. |

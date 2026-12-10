@@ -19,6 +19,8 @@ export interface PaperlessSyncSettings {
 	contentTag: string;
 	/** Keep the notes written on each document in Paperless-ngx in a section of its note. */
 	includeNotes: boolean;
+	/** Rename a note when its document's title changes, if the note still has its generated name. */
+	renameNotes: boolean;
 	/** Comma separated tag names. If set, only documents with one of them are synced. */
 	includeTags: string;
 	/** Comma separated tag names. Documents with one of them are not synced. */
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: PaperlessSyncSettings = {
 	contentMode: 'off',
 	contentTag: '',
 	includeNotes: false,
+	renameNotes: false,
 	includeTags: '',
 	excludeTags: '',
 	archiveFolder: '',
