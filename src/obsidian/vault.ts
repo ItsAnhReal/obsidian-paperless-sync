@@ -53,6 +53,13 @@ export class ObsidianVault implements VaultPort {
 		);
 	}
 
+	async renameNote(from: string, to: string): Promise<void> {
+		const file = this.app.vault.getFileByPath(from);
+		if (file === null) throw new Error(`Note not found: ${from}`);
+		// The file manager updates links to the note, unlike a plain vault rename.
+		await this.app.fileManager.renameFile(file, normalizePath(to));
+	}
+
 	async readText(path: string): Promise<string> {
 		const file = this.app.vault.getFileByPath(path);
 		if (file === null) throw new Error(`Note not found: ${path}`);

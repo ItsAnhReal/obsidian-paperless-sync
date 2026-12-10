@@ -214,6 +214,13 @@ export class FakeVault implements VaultPort {
 		return Promise.resolve();
 	}
 
+	renameNote(from: string, to: string): Promise<void> {
+		if (this.notes.has(to)) return Promise.reject(new Error('File already exists.'));
+		this.move(from, to);
+		this.writes++;
+		return Promise.resolve();
+	}
+
 	readText(path: string): Promise<string> {
 		const note = this.notes.get(path);
 		if (note === undefined) return Promise.reject(new Error(`No note at ${path}`));
