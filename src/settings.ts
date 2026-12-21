@@ -85,6 +85,11 @@ export class PaperlessSyncSettingTab extends PluginSettingTab {
 						control: { type: 'textarea', key: 'noteTemplate', rows: 4 },
 					},
 					{
+						name: 'Rename notes when the title changes',
+						desc: 'When a document gets a new title in Paperless-ngx, rename its note to match the file name template. Only notes that still have the name the plugin gave them are renamed, inside the folder they are in; links to them are updated. Notes you renamed yourself keep their name.',
+						control: { type: 'toggle', key: 'renameNotes' },
+					},
+					{
 						name: 'Link correspondents and document types',
 						desc: 'Write them as links, so that each one can have its own note with backlinks to its documents.',
 						control: { type: 'toggle', key: 'linkMetadata' },
