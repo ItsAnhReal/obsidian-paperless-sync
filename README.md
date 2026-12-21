@@ -131,6 +131,7 @@ flowchart LR
 | Sync automatically on this device | Syncs at startup and at the interval. Stored per device. On by default. |
 | Sync interval | Minutes between automatic syncs. `0` syncs at startup only. |
 | Address for links | Base address for document links, if it differs from the server address. |
+| Extra properties | One `key: template` per line, added to every note and kept up to date, for example `source: paperless` or `source_link: {{url}}`. Same variables as the file name plus `{{url}}`; never the document text. Keys starting with `paperless_` are ignored. |
 | Folder for removed documents | Where notes of removed documents are moved. Default: `Removed` inside the notes folder. |
 
 </details>

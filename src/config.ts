@@ -25,6 +25,8 @@ export interface PaperlessSyncSettings {
 	excludeTags: string;
 	/** Where notes of removed documents are moved to. Empty means `Removed` in the folder. */
 	archiveFolder: string;
+	/** One `key: template` per line, written as extra properties of every note. */
+	extraProperties: string;
 }
 
 export const DEFAULT_SETTINGS: PaperlessSyncSettings = {
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: PaperlessSyncSettings = {
 	includeTags: '',
 	excludeTags: '',
 	archiveFolder: '',
+	extraProperties: '',
 };
 
 export const MIN_SYNC_INTERVAL_MINUTES = 5;

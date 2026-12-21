@@ -190,6 +190,11 @@ export class PaperlessSyncSettingTab extends PluginSettingTab {
 						},
 					},
 					{
+						name: 'Extra properties',
+						desc: 'One "key: template" per line, added to every note and kept up to date, for example "source: paperless" or "source_link: {{url}}". Supports the file name variables plus {{url}}. Lines starting with # are ignored, and so are the paperless_ keys this plugin owns.',
+						control: { type: 'textarea', key: 'extraProperties', rows: 4 },
+					},
+					{
 						name: 'Folder for removed documents',
 						desc: 'Where the "Show notes of removed documents" command moves notes whose document is no longer in Paperless-ngx.',
 						control: {
